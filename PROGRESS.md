@@ -8,6 +8,8 @@ Use Python 3.12 with SQLite 3.37 or newer for STRICT tables. The CLI and tests u
 python -m venv .venv
 .venv\Scripts\python.exe -m chief ingest data/1000/renewal
 .venv\Scripts\python.exe -m chief ingest data/10000/renewal
+.venv\Scripts\python.exe -m chief snapshot --db storage/1000-renewal.db --question x29e267e6f08b
+.venv\Scripts\python.exe -m chief snapshot --db storage/1000-renewal.db --question x1c2d4486a21a
 .venv\Scripts\python.exe -m unittest -v
 ```
 
@@ -19,6 +21,7 @@ The importer validates a temporary database before replacing the previous one.
 
 - CP 0. Local Git history, virtual environment, CLI package and unittest discovery.
 - CP 1. SQLite ingestion, scoped indexes, attachment references, UTC microseconds and duplicate handling.
+- CP 2. Read-only snapshots scoped to the stored question's organisation, viewer, room and timestamp.
 
 | Database | Source rows including questions | Questions | Attachment links | Unresolved links |
 | --- | ---: | ---: | ---: | ---: |
@@ -26,12 +29,15 @@ The importer validates a temporary database before replacing the previous one.
 | storage/10000-renewal.db | 22,494 | 1,201 | 3,084 | 200 |
 
 All unresolved links belong to ZZ mail. Require an organisation, room and document ID match when resolving them.
-Five tests passed covering source counts, repeated builds, database isolation, Pune relationships, timestamps, replay and failed import recovery.
+The snapshot command reports counts for an authorised question and returns only the question ID and five null groups for a denied one.
+The pilot yielded 95 authorised and 26 denied snapshots. The rollout yielded 935 authorised and 266 denied snapshots.
+Document availability requires both recording and effective times at or before the question. Quote withdrawal removes the quote, its attachment links and its votes at the end instant.
+Received mail supplies sender and delivery metadata. Outgoing mail retains body text for reservation checks.
+Ten tests passed across ingestion and retrieval, including reverse replay, permissions, time boundaries and withdrawal.
 Checker fingerprints stay outside SQLite. Official scoring begins at CP 3.
 
 ## Upcoming
 
-- CP 2. Viewer access, tenant isolation and historical queries.
 - CP 3 through CP 7. Agreement, pricing, approvals, follow-up, next action and evidence.
 - CP 8. Live event handling, reminder simulation, baseline comparison and benchmarks.
 - CP 9. Conversational CLI and agent evaluations.
