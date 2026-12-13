@@ -27,8 +27,3 @@ python3 starter.py data/10000/renewal > rollout.jsonl
 python3 check.py renewal 10000 rollout.jsonl
 ```
 
-## Bring to the demo
-
-Submit your code, `pilot.jsonl`, `rollout.jsonl` and a completed [submission note](SUBMISSION.md). Include one command that accepts a fresh folder of input files. The judges will run a changed case. Measure time and peak memory on the same machine at both sizes. Show the evidence behind one answer and how you handle a duplicate event.
-
-A terminal demo is fine. Simulate every action. Never send messages, place orders or create real reminders.
