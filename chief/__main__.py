@@ -5,20 +5,12 @@ import sys
 import tempfile
 from pathlib import Path
 
+from .batch import run
 from .engine import answer, evaluate
 from .explain import explain
 from .ingest import build_database
 from .replay import replay
 from .snapshot import denied_result, open_store, snapshot
-
-
-def run(folder, output):
-    with tempfile.TemporaryDirectory() as directory:
-        path = Path(directory) / "renewal.db"
-        build_database(folder, path)
-        with open_store(path) as db:
-            for row in db.execute("SELECT id FROM questions ORDER BY rowid"):
-                print(json.dumps(answer(db, row["id"])), file=output)
 
 
 def main():
@@ -37,6 +29,7 @@ def main():
         view.add_argument("--question", required=True)
     batch = commands.add_parser("run", help="Evaluate a fresh folder and write JSON Lines")
     batch.add_argument("folder", type=Path)
+    batch.add_argument("--approach", choices=("baseline", "sqlite"), default="sqlite")
     batch.add_argument("--output", type=Path, help="UTF-8 JSONL file (default stdout)")
     timeline = commands.add_parser("replay", help="Simulate a task timeline in private SQLite memory")
     timeline.add_argument("folder", type=Path)
@@ -52,12 +45,12 @@ def main():
             return
         if args.command == "run":
             if args.output is None:
-                run(args.folder, sys.stdout)
+                run(args.folder, sys.stdout, args.approach)
             else:
                 with tempfile.TemporaryDirectory(dir=args.output.parent) as directory:
                     staged = Path(directory) / "results.jsonl"
                     with staged.open("w", encoding="utf8") as output:
-                        run(args.folder, output)
+                        run(args.folder, output, args.approach)
                     staged.replace(args.output)
             return
         if args.command in ("snapshot", "answer", "explain"):

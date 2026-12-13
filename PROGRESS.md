@@ -34,6 +34,7 @@ The importer validates a temporary database before replacing the previous one.
 - CP 6. Ownership at delivery and question time, first valid desk receipt and promise status.
 - CP 7. Next action and reminder proposals, evidence and review-only capacity drafts via the explain command.
 - CP 8A. Incremental SQLite event replay, transactional duplicate handling and simulated reminder updates.
+- CP 8B. List-scan baseline and five fresh-process measurements per approach and size. Both approaches scored 40/40 and produced byte-identical outputs.
 
 | Database | Source rows including questions | Questions | Attachment links | Unresolved links |
 | --- | ---: | ---: | ---: | ---: |
@@ -116,8 +117,31 @@ For live input at a fixed question time, pass `--events updates.jsonl` or `--eve
 
 Both batch outputs matched CP 7. All 34 unit and integration tests passed, including a late delivery compared with a fresh rebuild, rollback on conflicting attachments, and revocation at the question time.
 
+## CP 8B benchmark
+
+Run from the project directory with the virtual environment active.
+
+```powershell
+python -m chief.benchmark --repeats 5
+```
+
+The benchmark writes four prediction files to `benchmarks/`, checks them with the supplied checker and saves trial measurements and output hashes in [results.json](benchmarks/results.json). The prediction copies are regenerated locally. The submission outputs remain at the project root.
+
+To run either retrieval approach against a new folder, pass `--approach baseline` or `--approach sqlite` to `python -m chief run`. SQLite is the default.
+
+| People | Approach | Load (s) | Total (s) | Peak MiB | Mean query (ms) | P95 query (ms) | Insert + re-answer (ms) |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1,000 | List scan | 0.019 | 0.046 | 23.45 | 0.204 | 0.274 | 0.337 |
+| 1,000 | SQLite | 0.316 | 0.352 | 23.53 | 0.275 | 0.385 | 10.895 |
+| 10,000 | List scan | 0.111 | 2.509 | 48.37 | 1.976 | 4.102 | 3.583 |
+| 10,000 | SQLite | 0.758 | 1.321 | 26.34 | 0.453 | 0.659 | 15.518 |
+
+Each column is the median of five trials. Query times cover retrieval and evaluation. P95 uses the nearest rank across all questions per trial. Load includes parsing and, for SQLite, schema creation, indexing and integrity checks. The 10,000-person SQLite database occupied 6,672,384 bytes on disk.
+
+For the rollout, the median write cost was 14.521 ms for SQLite and 0.953 ms for lists. Median re-answer time was 0.997 ms for SQLite and 2.620 ms for lists. SQLite's total update cost ranged from 12.261 to 51.657 ms. The Python list has no durable commit. These measurements cover the batch stores, while CP 8A replay uses private in-memory SQLite.
+
 ## Upcoming
 
-- CP 8B and CP 8C. Baseline comparison, benchmarks and optimisation.
+- CP 8C. Investigate question lookup scans, database creation costs and write latency, then repeat the same measurements.
 - CP 9. Conversational CLI and agent evaluations.
 - CP 10. Optional frontend and submission.

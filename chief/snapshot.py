@@ -114,13 +114,7 @@ def _collect(db, question, task):
     reminders = history("reminders", "task=:task")
     chat = history("chat", "link=:task")
 
-    people = {question["viewer"], task["owner"]}
-    people.update(row["to"] for row in handoffs)
-    people.update(row["owner"] for row in reminders)
-    people.update(row["writer"] for row in chat)
-    people.update(row["by"] for row in signoffs)
-    for policy in policies:
-        people.update((policy["finance"], policy["vp"]))
+    people = staff_ids(question, task, handoffs, reminders, chat, signoffs, policies)
     placeholders = ",".join("?" for _ in people)
     staff = tuple(db.execute(
         f"SELECT * FROM staff WHERE org=? AND id IN ({placeholders}) ORDER BY id",
@@ -128,3 +122,14 @@ def _collect(db, question, task):
     ))
     return Snapshot(question, task, documents, mail, attachments, policies,
                     signoffs, chat, handoffs, reminders, staff)
+
+
+def staff_ids(question, task, handoffs, reminders, chat, signoffs, policies):
+    people = {question["viewer"], task["owner"]}
+    people.update(row["to"] for row in handoffs)
+    people.update(row["owner"] for row in reminders)
+    people.update(row["writer"] for row in chat)
+    people.update(row["by"] for row in signoffs)
+    for policy in policies:
+        people.update((policy["finance"], policy["vp"]))
+    return people
