@@ -6,6 +6,7 @@ import tempfile
 from pathlib import Path
 
 from .agreement import resolve_agreement
+from .approval import resolve_approval
 from .ingest import build_database
 from .pricing import resolve_price
 from .snapshot import denied_result, open_store, snapshot
@@ -16,10 +17,12 @@ def answer(db, question_id):
     if view is None:
         return denied_result(question_id)
     agreement = resolve_agreement(view)
+    price = resolve_price(view, agreement)
     return {
         "q": question_id,
         "agreement": agreement.result(),
-        "price": resolve_price(view, agreement),
+        "price": price,
+        "approval": resolve_approval(view, agreement, price),
     }
 
 
