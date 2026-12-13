@@ -2,10 +2,9 @@
 
 import re
 from dataclasses import dataclass
-from datetime import timedelta
 
-from .ingest import EPOCH, utc_micros
-from .snapshot import IST, Snapshot
+from .ingest import utc_micros
+from .snapshot import Snapshot, ist_minute
 
 
 @dataclass(frozen=True)
@@ -20,13 +19,12 @@ class Agreement:
     current: int
 
     def result(self):
-        cutoff = EPOCH + timedelta(microseconds=self.cutoff)
         return {
             "source": self.source,
             "riders": list(self.riders),
             "lot": self.lot,
             "desk": self.desk,
-            "cutoff": cutoff.astimezone(IST).isoformat(timespec="minutes"),
+            "cutoff": ist_minute(self.cutoff),
             "original": self.original,
             "current": self.current,
         }

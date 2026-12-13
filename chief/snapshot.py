@@ -12,6 +12,11 @@ IST = timezone(timedelta(hours=5, minutes=30))
 GROUPS = ("agreement", "price", "approval", "followup", "next")
 
 
+def ist_minute(micros: int) -> str:
+    instant = EPOCH + timedelta(microseconds=micros)
+    return instant.astimezone(IST).isoformat(timespec="minutes")
+
+
 @contextmanager
 def open_store(path: Path):
     with closing(sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True)) as db:
@@ -34,10 +39,9 @@ class Snapshot:
     staff: tuple[sqlite3.Row, ...]
 
     def summary(self):
-        instant = EPOCH + timedelta(microseconds=self.question["at"])
         return {
             "q": self.question["id"],
-            "at": instant.astimezone(IST).isoformat(timespec="minutes"),
+            "at": ist_minute(self.question["at"]),
             "task": self.task["id"],
             "records": {
                 name: len(getattr(self, name))

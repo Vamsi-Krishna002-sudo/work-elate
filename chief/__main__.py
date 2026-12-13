@@ -7,6 +7,7 @@ from pathlib import Path
 
 from .agreement import resolve_agreement
 from .approval import resolve_approval
+from .followup import resolve_followup
 from .ingest import build_database
 from .pricing import resolve_price
 from .snapshot import denied_result, open_store, snapshot
@@ -23,6 +24,7 @@ def answer(db, question_id):
         "agreement": agreement.result(),
         "price": price,
         "approval": resolve_approval(view, agreement, price),
+        "followup": resolve_followup(view, agreement),
     }
 
 

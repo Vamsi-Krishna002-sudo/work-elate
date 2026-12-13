@@ -30,6 +30,7 @@ The importer validates a temporary database before replacing the previous one.
 - CP 3. Signed source and latest effective signed amendment per series, supplier and booking terms, annual fleet, standby and credit amounts.
 - CP 4. Issued supplier quotations, highest eligible revision and latest qualifying letter, annual fleet and dispatch, one-time mobilisation and exact basis-point rounding.
 - CP 5. Latest policy, exact limits, revision-specific officer votes and task-specific VP contact instructions.
+- CP 6. Ownership at delivery and question time, first valid desk receipt and promise status.
 
 | Database | Source rows including questions | Questions | Attachment links | Unresolved links |
 | --- | ---: | ---: | ---: | ---: |
@@ -65,11 +66,20 @@ The batch command builds a temporary database directly from the selected folder.
 | Rollout | 1,201/1,201 | 1,201/1,201 | 1,201/1,201 | 0 | 266/1,201 | 13.77/20 |
 
 All previous fields matched CP 4 across 1,322 rows. The complete rows are access denials.
-Authorised rows still need followup and next. Both checker commands return exit code 1 until every group passes.
+
+## CP 6 official evaluation
+
+| Dataset | Agreement | Price | Approval | Follow-up | Missing questions | Overall points |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Pilot | 121/121 | 121/121 | 121/121 | 121/121 | 0 | 16.86/20 |
+| Rollout | 1,201/1,201 | 1,201/1,201 | 1,201/1,201 | 1,201/1,201 | 0 | 16.89/20 |
+
+All previous fields matched CP 5 across 1,322 rows. The 292 denied questions are complete.
+The remaining 1,030 authorised questions need the next group. Both checkers return exit code 1 until every group passes.
 
 ## Upcoming
 
-- CP 6 and CP 7. Follow-up, next action and evidence.
+- CP 7. Next action, reminders and evidence.
 - CP 8. Live event handling, reminder simulation, baseline comparison and benchmarks.
 - CP 9. Conversational CLI and agent evaluations.
 - CP 10. Optional frontend and submission.
