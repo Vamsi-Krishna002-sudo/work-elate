@@ -5,36 +5,11 @@ import sys
 import tempfile
 from pathlib import Path
 
-from .agreement import resolve_agreement
-from .approval import resolve_approval
-from .decision import plan_next
+from .engine import answer, evaluate
 from .explain import explain
-from .followup import resolve_followup
 from .ingest import build_database
-from .pricing import resolve_price
+from .replay import replay
 from .snapshot import denied_result, open_store, snapshot
-
-
-def answer(db, question_id):
-    view = snapshot(db, question_id)
-    if view is None:
-        return denied_result(question_id)
-    return evaluate(view)
-
-
-def evaluate(view):
-    agreement = resolve_agreement(view)
-    price = resolve_price(view, agreement)
-    approval = resolve_approval(view, agreement, price)
-    followup = resolve_followup(view, agreement)
-    return {
-        "q": view.question["id"],
-        "agreement": agreement.result(),
-        "price": price,
-        "approval": approval,
-        "followup": followup,
-        "next": plan_next(view, approval, followup),
-    }
 
 
 def run(folder, output):
@@ -63,8 +38,18 @@ def main():
     batch = commands.add_parser("run", help="Evaluate a fresh folder and write JSON Lines")
     batch.add_argument("folder", type=Path)
     batch.add_argument("--output", type=Path, help="UTF-8 JSONL file (default stdout)")
+    timeline = commands.add_parser("replay", help="Simulate a task timeline in private SQLite memory")
+    timeline.add_argument("folder", type=Path)
+    timeline.add_argument("--question", required=True, help="Starting question ID")
+    timeline.add_argument("--repeat", action="store_true", help="Apply each batch twice")
+    timeline.add_argument("--events", type=argparse.FileType("r", encoding="utf8"),
+                          help="JSONL updates at the starting clock, or - for stdin")
     args = parser.parse_args()
     try:
+        if args.command == "replay":
+            for result in replay(args.folder, args.question, args.repeat, args.events):
+                print(json.dumps(result), flush=True)
+            return
         if args.command == "run":
             if args.output is None:
                 run(args.folder, sys.stdout)
@@ -89,7 +74,7 @@ def main():
         folder = args.folder.resolve()
         target = args.db or Path("storage") / f"{folder.parent.name}-{folder.name}.db"
         counts = build_database(folder, target)
-    except (ValueError, OSError, sqlite3.Error) as error:
+    except (ValueError, OSError, sqlite3.Error, KeyError, TypeError, OverflowError) as error:
         parser.error(str(error))
     for table, count in counts.items():
         print(f"{table:20} {count:6}")

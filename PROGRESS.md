@@ -33,6 +33,7 @@ The importer validates a temporary database before replacing the previous one.
 - CP 5. Latest policy, exact limits, revision-specific officer votes and task-specific VP contact instructions.
 - CP 6. Ownership at delivery and question time, first valid desk receipt and promise status.
 - CP 7. Next action and reminder proposals, evidence and review-only capacity drafts via the explain command.
+- CP 8A. Incremental SQLite event replay, transactional duplicate handling and simulated reminder updates.
 
 | Database | Source rows including questions | Questions | Attachment links | Unresolved links |
 | --- | ---: | ---: | ---: | ---: |
@@ -86,10 +87,37 @@ At CP 6 the remaining 1,030 authorised questions still needed the next group.
 | Pilot | 121/121 | 605/605 | 0 | 20/20 |
 | Rollout | 1,201/1,201 | 6,005/6,005 | 0 | 20/20 |
 
-Both official checks passed. All prior fields matched CP 6. The CLI computes proposals against the recorded ledger on each read. CP 8 will exercise simulated state updates and duplicate events.
+Both official checks passed. All prior fields matched CP 6. The CLI computes proposals against the recorded ledger on each read.
+
+## CP 8A live replay
+
+Run these from the project directory. The first two commands replay the supplied Pune timelines and retry every batch. The last command checks every question against the regenerated, officially scored JSONL files above.
+
+```powershell
+.venv\Scripts\python.exe -m chief replay data/1000/renewal --question x29e267e6f08b --repeat
+.venv\Scripts\python.exe -m chief replay data/10000/renewal --question x3f117b2f2c07 --repeat
+.venv\Scripts\python.exe -m tests.verify_replay
+```
+
+Each replay uses private SQLite memory for one organisation, task and viewer. The initial scan loads the opening state and queues subsequent events. Each step inserts newly available records, checks access, evaluates the selected task and reconciles a single reminder in one transaction. A conflicting duplicate aborts the batch. Closing the session discards simulated changes.
+
+The replay command adds a simulation object to authorised results. The next group always refers to the supplied ledger. For example, at 4:24 pm the proposal is replace. The first pass updates the owner to Nisha. A retry returns the same proposal with zero reminder_changes and one visible reminder. The 4:47 pm receipt removes that reminder at the 4:48 pm evaluation.
+
+For live input at a fixed question time, pass `--events updates.jsonl` or `--events -` for standard input. Each line contains a table and a complete source-format record. Use trusted simulation inputs. For example, this pilot event revokes the viewer's access at 4:12 pm.
+
+```json
+{"table":"access","record":{"id":"demo-revoked","org":"TW","room":"room0d8cfacf8903","viewer":"xaa10b75e30fd","at":"2026-12-14T16:12+05:30","state":"revoke"}}
+```
+
+| Dataset | Replayed questions matched | Duplicate records on authorised retries | Extra reminder changes | Official points |
+| --- | ---: | ---: | ---: | ---: |
+| Pilot | 121/121 | 526 | 0 | 20/20 |
+| Rollout | 1,201/1,201 | 5,438 | 0 | 20/20 |
+
+Both batch outputs matched CP 7. All 34 unit and integration tests passed, including a late delivery compared with a fresh rebuild, rollback on conflicting attachments, and revocation at the question time.
 
 ## Upcoming
 
-- CP 8. Live event handling, reminder simulation, baseline comparison and benchmarks.
+- CP 8B and CP 8C. Baseline comparison, benchmarks and optimisation.
 - CP 9. Conversational CLI and agent evaluations.
 - CP 10. Optional frontend and submission.

@@ -21,13 +21,60 @@ def utc_micros(value: str) -> int:
     return (instant - EPOCH) // timedelta(microseconds=1)
 
 
-def load_table(db, folder, table):
+def record_writer(db, table):
+    """Prepare one table's validated insert for both imports and live transactions."""
+    if table not in TABLES:
+        raise ValueError("unknown input table")
     schema = db.execute(f"PRAGMA table_info({table})").fetchall()
     columns = [field[1] for field in schema]
     keys = [field[1] for field in schema if field[5]]
     placeholders = ", ".join("?" for _ in columns)
     insert = f"INSERT INTO {table} VALUES ({placeholders}) ON CONFLICT DO NOTHING"
     match = " AND ".join(f"{key} = ?" for key in keys)
+
+    def insert_record(row):
+        if not isinstance(row, dict):
+            raise ValueError("expected a JSON object")
+        row = row.copy()
+        files = row.pop("files") if table == "mail" else []
+        if not isinstance(files, list) or any(
+            not isinstance(item, str) or not item for item in files
+        ):
+            raise ValueError("expected a list of attachment IDs")
+        if any(not isinstance(row.get(k), str) or not row[k] for k in keys):
+            raise ValueError(f"missing or invalid key in {keys}")
+        for field in TIME_FIELDS.intersection(row):
+            if row[field] is not None:
+                row[field] = utc_micros(row[field])
+        values = tuple(row.get(col) for col in columns)
+        if db.execute(insert, values).rowcount == 0:
+            identity = tuple(row[k] for k in keys)
+            existing = db.execute(
+                f"SELECT * FROM {table} WHERE {match}", identity
+            ).fetchone()
+            if tuple(existing) != values:
+                raise ValueError(f"conflicting duplicate {row['id']}")
+            if table == "mail":
+                previous = db.execute(
+                    "SELECT document_id FROM mail_attachments "
+                    "WHERE org=? AND room=? AND mail_id=? ORDER BY position",
+                    (row["org"], row["room"], row["id"]),
+                )
+                if files != [item[0] for item in previous]:
+                    raise ValueError("conflicting duplicate attachments")
+            return False
+        if files:
+            db.executemany(
+                "INSERT INTO mail_attachments VALUES (?, ?, ?, ?, ?)",
+                [(row["org"], row["room"], row["id"], i, doc)
+                 for i, doc in enumerate(files)],
+            )
+        return True
+
+    return insert_record
+
+
+def records(folder, table):
     path = folder / f"{table}.jsonl"
     with path.open(encoding="utf-8") as stream:
         for number, line in enumerate(stream, 1):
@@ -37,41 +84,18 @@ def load_table(db, folder, table):
                 row = json.loads(line)
                 if not isinstance(row, dict):
                     raise ValueError("expected a JSON object")
-                files = row.pop("files") if table == "mail" else []
-                if not isinstance(files, list) or any(
-                    not isinstance(item, str) or not item for item in files
-                ):
-                    raise ValueError("expected a list of attachment IDs")
-                if any(not isinstance(row.get(k), str) or not row[k] for k in keys):
-                    raise ValueError(f"missing or invalid key in {keys}")
-                for field in TIME_FIELDS.intersection(row):
-                    if row[field] is not None:
-                        row[field] = utc_micros(row[field])
-                values = tuple(row.get(col) for col in columns)
-                if db.execute(insert, values).rowcount == 0:
-                    identity = tuple(row[k] for k in keys)
-                    existing = db.execute(
-                        f"SELECT * FROM {table} WHERE {match}", identity
-                    ).fetchone()
-                    if existing != values:
-                        raise ValueError(f"conflicting duplicate {row['id']}")
-                    if table == "mail":
-                        previous = db.execute(
-                            "SELECT document_id FROM mail_attachments "
-                            "WHERE org=? AND room=? AND mail_id=? ORDER BY position",
-                            (row["org"], row["room"], row["id"]),
-                        )
-                        if files != [item[0] for item in previous]:
-                            raise ValueError("conflicting duplicate attachments")
-                    continue
-                if files:
-                    db.executemany(
-                        "INSERT INTO mail_attachments VALUES (?, ?, ?, ?, ?)",
-                        [(row["org"], row["room"], row["id"], i, doc)
-                         for i, doc in enumerate(files)],
-                    )
-            except (ValueError, TypeError, KeyError, OverflowError, sqlite3.Error) as error:
+            except ValueError as error:
                 raise ValueError(f"{path.name}:{number} {error}") from error
+            yield number, row
+
+
+def load_table(db, folder, table):
+    write = record_writer(db, table)
+    for number, row in records(folder, table):
+        try:
+            write(row)
+        except (ValueError, TypeError, KeyError, OverflowError, sqlite3.Error) as error:
+            raise ValueError(f"{table}.jsonl:{number} {error}") from error
 
 
 def build_database(folder: Path, target: Path) -> dict[str, int]:
