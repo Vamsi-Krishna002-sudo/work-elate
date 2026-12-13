@@ -1,10 +1,29 @@
 import argparse
 import json
 import sqlite3
+import sys
+import tempfile
 from pathlib import Path
 
+from .agreement import resolve_agreement
 from .ingest import build_database
 from .snapshot import denied_result, open_store, snapshot
+
+
+def answer(db, question_id):
+    view = snapshot(db, question_id)
+    if view is None:
+        return denied_result(question_id)
+    return {"q": question_id, "agreement": resolve_agreement(view).result()}
+
+
+def run(folder, output):
+    with tempfile.TemporaryDirectory() as directory:
+        path = Path(directory) / "renewal.db"
+        build_database(folder, path)
+        with open_store(path) as db:
+            for row in db.execute("SELECT id FROM questions ORDER BY rowid"):
+                print(json.dumps(answer(db, row["id"])), file=output)
 
 
 def main():
@@ -13,13 +32,33 @@ def main():
     ingest = commands.add_parser("ingest", help="Build an indexed SQLite snapshot")
     ingest.add_argument("folder", type=Path)
     ingest.add_argument("--db", type=Path, help="Output SQLite path")
-    view = commands.add_parser("snapshot", help="Count eligible records for a stored question")
-    view.add_argument("--db", type=Path, required=True)
-    view.add_argument("--question", required=True)
+    for command, description in [
+        ("snapshot", "Count eligible records for a stored question"),
+        ("answer", "Evaluate a stored question"),
+    ]:
+        view = commands.add_parser(command, help=description)
+        view.add_argument("--db", type=Path, required=True)
+        view.add_argument("--question", required=True)
+    batch = commands.add_parser("run", help="Evaluate a fresh folder and write JSON Lines")
+    batch.add_argument("folder", type=Path)
+    batch.add_argument("--output", type=Path, help="UTF-8 JSONL file (default stdout)")
     args = parser.parse_args()
     try:
-        if args.command == "snapshot":
+        if args.command == "run":
+            if args.output is None:
+                run(args.folder, sys.stdout)
+            else:
+                with tempfile.TemporaryDirectory(dir=args.output.parent) as directory:
+                    staged = Path(directory) / "results.jsonl"
+                    with staged.open("w", encoding="utf8") as output:
+                        run(args.folder, output)
+                    staged.replace(args.output)
+            return
+        if args.command in ("snapshot", "answer"):
             with open_store(args.db) as db:
+                if args.command == "answer":
+                    print(json.dumps(answer(db, args.question)))
+                    return
                 result = snapshot(db, args.question)
             print(json.dumps(result.summary() if result else denied_result(args.question)))
             return

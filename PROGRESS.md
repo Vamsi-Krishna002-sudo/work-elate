@@ -10,6 +10,11 @@ python -m venv .venv
 .venv\Scripts\python.exe -m chief ingest data/10000/renewal
 .venv\Scripts\python.exe -m chief snapshot --db storage/1000-renewal.db --question x29e267e6f08b
 .venv\Scripts\python.exe -m chief snapshot --db storage/1000-renewal.db --question x1c2d4486a21a
+.venv\Scripts\python.exe -m chief answer --db storage/1000-renewal.db --question x29e267e6f08b
+.venv\Scripts\python.exe -m chief run data/1000/renewal --output pilot.jsonl
+.venv\Scripts\python.exe -m chief run data/10000/renewal --output rollout.jsonl
+.venv\Scripts\python.exe check.py renewal 1000 pilot.jsonl
+.venv\Scripts\python.exe check.py renewal 10000 rollout.jsonl
 .venv\Scripts\python.exe -m unittest -v
 ```
 
@@ -22,6 +27,7 @@ The importer validates a temporary database before replacing the previous one.
 - CP 0. Local Git history, virtual environment, CLI package and unittest discovery.
 - CP 1. SQLite ingestion, scoped indexes, attachment references, UTC microseconds and duplicate handling.
 - CP 2. Read-only snapshots scoped to the stored question's organisation, viewer, room and timestamp.
+- CP 3. Signed source and latest effective signed amendment per series, supplier and booking terms, annual fleet, standby and credit amounts.
 
 | Database | Source rows including questions | Questions | Attachment links | Unresolved links |
 | --- | ---: | ---: | ---: | ---: |
@@ -33,12 +39,20 @@ The snapshot command reports counts for an authorised question and returns only 
 The pilot yielded 95 authorised and 26 denied snapshots. The rollout yielded 935 authorised and 266 denied snapshots.
 Document availability requires both recording and effective times at or before the question. Quote withdrawal removes the quote, its attachment links and its votes at the end instant.
 Received mail supplies sender and delivery metadata. Outgoing mail retains body text for reservation checks.
-Ten tests passed across ingestion and retrieval, including reverse replay, permissions, time boundaries and withdrawal.
-Checker fingerprints stay outside SQLite. Official scoring begins at CP 3.
+The batch command builds a temporary database directly from the selected folder. Only the official checker reads fingerprints.
+
+## CP 3 official evaluation
+
+| Dataset | Agreement | Missing questions | Complete answers | Overall points |
+| --- | ---: | ---: | ---: | ---: |
+| Pilot | 121/121 | 0 | 26/121 | 7.44/20 |
+| Rollout | 1,201/1,201 | 0 | 266/1,201 | 7.54/20 |
+
+The complete rows are access denials. Authorised rows contain the agreement group only. Both checker commands return exit code 1 until every group passes.
 
 ## Upcoming
 
-- CP 3 through CP 7. Agreement, pricing, approvals, follow-up, next action and evidence.
+- CP 4 through CP 7. Pricing, approvals, follow-up, next action and evidence.
 - CP 8. Live event handling, reminder simulation, baseline comparison and benchmarks.
 - CP 9. Conversational CLI and agent evaluations.
 - CP 10. Optional frontend and submission.
