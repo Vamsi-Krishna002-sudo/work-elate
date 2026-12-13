@@ -7,6 +7,8 @@ from pathlib import Path
 
 from .agreement import resolve_agreement
 from .approval import resolve_approval
+from .decision import plan_next
+from .explain import explain
 from .followup import resolve_followup
 from .ingest import build_database
 from .pricing import resolve_price
@@ -17,14 +19,21 @@ def answer(db, question_id):
     view = snapshot(db, question_id)
     if view is None:
         return denied_result(question_id)
+    return evaluate(view)
+
+
+def evaluate(view):
     agreement = resolve_agreement(view)
     price = resolve_price(view, agreement)
+    approval = resolve_approval(view, agreement, price)
+    followup = resolve_followup(view, agreement)
     return {
-        "q": question_id,
+        "q": view.question["id"],
         "agreement": agreement.result(),
         "price": price,
-        "approval": resolve_approval(view, agreement, price),
-        "followup": resolve_followup(view, agreement),
+        "approval": approval,
+        "followup": followup,
+        "next": plan_next(view, approval, followup),
     }
 
 
@@ -46,6 +55,7 @@ def main():
     for command, description in [
         ("snapshot", "Count eligible records for a stored question"),
         ("answer", "Evaluate a stored question"),
+        ("explain", "Review a recommendation, evidence and simulated actions"),
     ]:
         view = commands.add_parser(command, help=description)
         view.add_argument("--db", type=Path, required=True)
@@ -65,12 +75,15 @@ def main():
                         run(args.folder, output)
                     staged.replace(args.output)
             return
-        if args.command in ("snapshot", "answer"):
+        if args.command in ("snapshot", "answer", "explain"):
             with open_store(args.db) as db:
                 if args.command == "answer":
                     print(json.dumps(answer(db, args.question)))
                     return
                 result = snapshot(db, args.question)
+                if args.command == "explain" and result is not None:
+                    print(explain(result, evaluate(result)))
+                    return
             print(json.dumps(result.summary() if result else denied_result(args.question)))
             return
         folder = args.folder.resolve()

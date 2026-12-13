@@ -11,6 +11,7 @@ python -m venv .venv
 .venv\Scripts\python.exe -m chief snapshot --db storage/1000-renewal.db --question x29e267e6f08b
 .venv\Scripts\python.exe -m chief snapshot --db storage/1000-renewal.db --question x1c2d4486a21a
 .venv\Scripts\python.exe -m chief answer --db storage/1000-renewal.db --question x29e267e6f08b
+.venv\Scripts\python.exe -m chief explain --db storage/1000-renewal.db --question x29e267e6f08b
 .venv\Scripts\python.exe -m chief run data/1000/renewal --output pilot.jsonl
 .venv\Scripts\python.exe -m chief run data/10000/renewal --output rollout.jsonl
 .venv\Scripts\python.exe check.py renewal 1000 pilot.jsonl
@@ -31,6 +32,7 @@ The importer validates a temporary database before replacing the previous one.
 - CP 4. Issued supplier quotations, highest eligible revision and latest qualifying letter, annual fleet and dispatch, one-time mobilisation and exact basis-point rounding.
 - CP 5. Latest policy, exact limits, revision-specific officer votes and task-specific VP contact instructions.
 - CP 6. Ownership at delivery and question time, first valid desk receipt and promise status.
+- CP 7. Next action and reminder proposals, evidence and review-only capacity drafts via the explain command.
 
 | Database | Source rows including questions | Questions | Attachment links | Unresolved links |
 | --- | ---: | ---: | ---: | ---: |
@@ -75,11 +77,19 @@ All previous fields matched CP 4 across 1,322 rows. The complete rows are access
 | Rollout | 1,201/1,201 | 1,201/1,201 | 1,201/1,201 | 1,201/1,201 | 0 | 16.89/20 |
 
 All previous fields matched CP 5 across 1,322 rows. The 292 denied questions are complete.
-The remaining 1,030 authorised questions need the next group. Both checkers return exit code 1 until every group passes.
+At CP 6 the remaining 1,030 authorised questions still needed the next group.
+
+## CP 7 official evaluation
+
+| Dataset | Complete questions | Correct groups | Missing | Points |
+| --- | ---: | ---: | ---: | ---: |
+| Pilot | 121/121 | 605/605 | 0 | 20/20 |
+| Rollout | 1,201/1,201 | 6,005/6,005 | 0 | 20/20 |
+
+Both official checks passed. All prior fields matched CP 6. The CLI computes proposals against the recorded ledger on each read. CP 8 will exercise simulated state updates and duplicate events.
 
 ## Upcoming
 
-- CP 7. Next action, reminders and evidence.
 - CP 8. Live event handling, reminder simulation, baseline comparison and benchmarks.
 - CP 9. Conversational CLI and agent evaluations.
 - CP 10. Optional frontend and submission.
