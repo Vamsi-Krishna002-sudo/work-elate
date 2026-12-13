@@ -7,6 +7,7 @@ from pathlib import Path
 
 from .agreement import resolve_agreement
 from .ingest import build_database
+from .pricing import resolve_price
 from .snapshot import denied_result, open_store, snapshot
 
 
@@ -14,7 +15,12 @@ def answer(db, question_id):
     view = snapshot(db, question_id)
     if view is None:
         return denied_result(question_id)
-    return {"q": question_id, "agreement": resolve_agreement(view).result()}
+    agreement = resolve_agreement(view)
+    return {
+        "q": question_id,
+        "agreement": agreement.result(),
+        "price": resolve_price(view, agreement),
+    }
 
 
 def run(folder, output):

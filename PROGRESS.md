@@ -28,6 +28,7 @@ The importer validates a temporary database before replacing the previous one.
 - CP 1. SQLite ingestion, scoped indexes, attachment references, UTC microseconds and duplicate handling.
 - CP 2. Read-only snapshots scoped to the stored question's organisation, viewer, room and timestamp.
 - CP 3. Signed source and latest effective signed amendment per series, supplier and booking terms, annual fleet, standby and credit amounts.
+- CP 4. Issued supplier quotations, highest eligible revision and latest qualifying letter, annual fleet and dispatch, one-time mobilisation and exact basis-point rounding.
 
 | Database | Source rows including questions | Questions | Attachment links | Unresolved links |
 | --- | ---: | ---: | ---: | ---: |
@@ -48,11 +49,18 @@ The batch command builds a temporary database directly from the selected folder.
 | Pilot | 121/121 | 0 | 26/121 | 7.44/20 |
 | Rollout | 1,201/1,201 | 0 | 266/1,201 | 7.54/20 |
 
-The complete rows are access denials. Authorised rows contain the agreement group only. Both checker commands return exit code 1 until every group passes.
+## CP 4 official evaluation
+
+| Dataset | Agreement | Price | Missing questions | Complete answers | Overall points |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Pilot | 121/121 | 121/121 | 0 | 26/121 | 10.58/20 |
+| Rollout | 1,201/1,201 | 1,201/1,201 | 0 | 266/1,201 | 10.66/20 |
+
+The complete rows are access denials. Authorised rows contain agreement and price. Both checker commands return exit code 1 until every group passes.
 
 ## Upcoming
 
-- CP 4 through CP 7. Pricing, approvals, follow-up, next action and evidence.
+- CP 5 through CP 7. Approvals, follow-up, next action and evidence.
 - CP 8. Live event handling, reminder simulation, baseline comparison and benchmarks.
 - CP 9. Conversational CLI and agent evaluations.
 - CP 10. Optional frontend and submission.

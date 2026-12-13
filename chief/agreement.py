@@ -32,17 +32,20 @@ class Agreement:
         }
 
 
-def annual_charges(text: str, labels: set[str]) -> dict[str, int]:
+def read_charges(text: str, recurring: set[str], *, once: tuple[str, ...] = ()) -> dict[str, int]:
+    """Annualise recurring INR amounts and preserve explicitly requested one-time fees."""
     charges = {}
     for line in text.splitlines():
         label, _, terms = line.partition("|")
         label = label.strip()
-        if label not in labels:
+        if label not in recurring and label not in once:
             continue
-        match = re.fullmatch(r"\s*INR\s+(\d+(?:,\d+)*)\s*\|\s*(month|year)\s*", terms)
+        match = re.fullmatch(r"\s*INR\s+(\d+(?:,\d+)*)\s*\|\s*(month|year|once)\s*", terms)
         if not match or label in charges:
             raise ValueError(f"invalid or repeated charge for {label}")
         amount, unit = match.groups()
+        if (unit == "once") != (label in once):
+            raise ValueError(f"unexpected billing period for {label}")
         charges[label] = int(amount.replace(",", "")) * (12 if unit == "month" else 1)
     return charges
 
@@ -70,12 +73,12 @@ def resolve_agreement(view: Snapshot) -> Agreement:
     schedule = re.search(r"\bSchedule\s+(\S+?)\.(?=\s|$)", text)
     sender = re.search(r"\bOnly offers from\s+(\S+@\S+)\s+count\b", text)
     booking = re.search(r"\bWrite to\s+(\S+@\S+)\s+before\s+(\S+)", text)
-    charges = annual_charges(text, {"Fleet"})
+    charges = read_charges(text, {"Fleet"})
     if not (schedule and sender and booking and "Fleet" in charges):
         raise ValueError(f"incomplete agreement terms on {source}")
     original = current = charges["Fleet"]
     for rider in riders.values():
-        changes = annual_charges(rider["text"], {"Standby vehicles", "Service credit"})
+        changes = read_charges(rider["text"], {"Standby vehicles", "Service credit"})
         current += changes.get("Standby vehicles", 0) - changes.get("Service credit", 0)
 
     return Agreement(
