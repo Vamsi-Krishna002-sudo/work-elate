@@ -1,5 +1,19 @@
 # Are the 12 buses booked?
 
+## Try the browser chat
+
+With Python 3.12 installed, double-click **Open-WorkElate.cmd** on Windows.
+Keep the server window open while you chat. Press Ctrl+C there to stop it.
+On any platform you can run `python -m chief.web` from this folder and open
+[the local chat](http://127.0.0.1:8765).
+
+The page builds a temporary SQLite database from the 1,000-person pilot and
+opens the Pune case at 4:12 pm IST. Try “Are the buses booked?” and “But Kavya
+said done?” Select **Next checkpoint** to see what changes. **Reset chat**
+returns to 4:12 pm. Questions stay on your computer and drafts are never sent.
+
+## The case
+
 At 4:12 pm, Leena has 48 minutes to keep 12 buses for the Pune night shift. Arjun promised to follow up, someone wrote “Done”, and the VP thinks the new price is too high. Can Leena tell the plant manager the buses are booked?
 
 Build an assistant that finds the agreement, calculates the real increase, checks who approved which version, tracks the missed promise and prepares the next action. Explain what Leena can do about the buses separately from what she can agree to pay.

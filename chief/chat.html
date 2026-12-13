@@ -1,0 +1,106 @@
+﻿<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>WorkElate | Pune night shift</title>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5f7f5;color:#172f31;font:16px/1.55 system-ui,sans-serif}
+main{width:min(850px,94%);margin:auto;height:100dvh;display:flex;flex-direction:column;padding:20px 0}
+header,form,nav,.row{display:flex;align-items:center;gap:10px}
+header{padding-bottom:18px}
+strong{font-size:20px;letter-spacing:-.6px}
+svg{background:#08675b;border-radius:12px;padding:8px;color:white}
+small{color:#526768}
+button,input{font:inherit}
+button{cursor:pointer;border:1px solid #cedbd7;border-radius:20px;background:white;color:#13594f;padding:7px 14px;font-weight:600;font-size:14px}
+button:hover{background:#e0f3ed}
+button:disabled{opacity:.55}
+header button{margin-left:auto}
+section{background:white;border:1px solid #dae3df;border-radius:20px;display:flex;flex-direction:column;min-height:0;flex:1;overflow:hidden}
+.banner{background:#113b3a;color:white;padding:22px 26px}
+h1{font-size:clamp(22px,4vw,30px);letter-spacing:-1px;line-height:1.2;margin:6px 0}
+.banner small{color:#b4e8db;font-weight:600}
+.row{justify-content:space-between;flex-wrap:wrap}
+#log{overflow:auto;flex:1;padding:24px;overflow-wrap:anywhere}
+article{max-width:96%;margin-bottom:20px;white-space:pre-wrap}
+article b{display:block;color:#076859;font-size:13px;margin-bottom:5px}
+.mine{background:#e5f4ee;border-radius:16px 16px 3px 16px;width:fit-content;margin-left:auto;padding:10px 16px}
+footer{padding:16px 22px;border-top:1px solid #e2e9e6}
+nav{flex-wrap:wrap;gap:7px;margin-bottom:12px}
+form{border:1px solid #a1b8b2;border-radius:14px;padding:7px}
+form:focus-within{outline:2px solid #168574}
+input{min-width:0;flex:1;padding:6px;border:none;outline:none;color:inherit}
+form button{background:#08675b;color:white;border:0;border-radius:9px;padding:10px 20px}
+form button:hover{background:#104c45}
+@media(max-width:600px){main{padding:8px 0}header{padding-bottom:8px}.banner,footer,#log{padding:12px}button{font-size:13px;padding:6px 9px}header small{display:none}.row{gap:2px}}
+</style>
+<main>
+<header>
+<svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="4" y="3" width="16" height="17" rx="4"/><path d="M4 12h16M7 20v2m10-2v2M8 16h2m4 0h2M9 6h6"/></svg>
+<strong>WorkElate</strong><small>Local chat</small><button id="reset">Reset chat</button>
+</header>
+<section>
+<div class="banner">
+<div class="row"><small>PN-N12 &nbsp; / &nbsp; 14 DEC 2026</small><small id="clock">4:12 pm IST</small></div>
+<h1>Pune night shift</h1>
+12 buses &nbsp; · &nbsp; Booking deadline 5:00 pm IST
+</div>
+<div id="log" role="log" aria-label="Conversation">
+<article><b>Chief</b>Can Leena confirm the buses for tonight? Ask me about the booking, the supplier’s price or who approved it. I’ll check the records available at the time shown above.</article>
+<nav><button>Are the buses booked?</button><button>Is the increase really 8%?</button><button>Who approved it?</button></nav>
+</div>
+<footer>
+<nav><button data-command="/action">Next action</button><button data-command="/draft">Draft email</button><button data-command="/summary">Full summary</button><button data-command="/next">Next checkpoint →</button></nav>
+<form><input maxlength="1000" required autocomplete="off" aria-label="Question" placeholder="Ask about this renewal…" autofocus><button>Send</button></form>
+</footer>
+</section>
+</main>
+<script>
+const log=document.querySelector('#log'), input=document.querySelector('input');
+let session='', busy=false;
+function message(text,mine=false){
+  const item=document.createElement('article');
+  if(mine) item.className='mine';
+  else {
+    const label=document.createElement('b');
+    label.textContent='Chief';
+    item.append(label);
+  }
+  item.append(text);
+  log.append(item);
+  log.scrollTop= Math.min(log.scrollHeight, item.getBoundingClientRect().top-log.getBoundingClientRect().top+log.scrollTop-14);
+}
+async function ask(prompt,title=prompt){
+  if(busy || !prompt.trim()) return;
+  busy=true;
+  document.querySelectorAll('button').forEach(b=>b.disabled=true);
+  log.querySelector('nav')?.remove();
+  message(title,true);
+  try{
+    const response=await fetch('/ask',{method:'POST',headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({prompt,session}),signal:AbortSignal.timeout(10000)});
+    const data=await response.json();
+    if(!response.ok) message(data.error);
+    else {
+      session=data.session;
+      document.querySelector('#clock').textContent=new Date(data.at).toLocaleTimeString('en-IN',
+        {timeZone:'Asia/Kolkata',hour:'numeric',minute:'2-digit'})+' IST';
+      message(data.answer);
+    }
+  }catch{message('Could not reach Chief. Check that python -m chief.web is running and try again.')}
+  finally{
+    busy=false;
+    document.querySelectorAll('button').forEach(b=>b.disabled=false);
+    input.focus({preventScroll:true});
+  }
+}
+document.querySelector('form').onsubmit=e=>{
+  e.preventDefault();
+  if(!busy && input.value.trim()){ask(input.value.trim());input.value=''}
+};
+document.querySelectorAll('nav button').forEach(b=>b.onclick=()=>ask(b.dataset.command||b.textContent,b.textContent));
+document.querySelector('#reset').onclick=()=>location.reload();
+</script>
+</html>
