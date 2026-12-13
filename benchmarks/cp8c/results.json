@@ -1,0 +1,339 @@
+{
+  "system": "Windows-11-10.0.26300-SP0",
+  "cpu": "AMD64 Family 25 Model 80 Stepping 0, AuthenticAMD",
+  "logical_processors": 12,
+  "python": "3.12.8",
+  "sqlite": "3.45.3",
+  "output_sha256": {
+    "1000": "154dd238adf96822ea081f2a4aaa377b5996f2adce4146261b7b213cc20cad3a",
+    "10000": "d4e0e8ffcfc2b1f5b7da64352814c8c239c6b1158463059b68e53c3e8767e2e0"
+  },
+  "results": {
+    "1000-baseline": {
+      "median": {
+        "questions": 121,
+        "load_s": 0.0137124,
+        "total_s": 0.0446073,
+        "peak_mib": 23.47265625,
+        "mean_ms": 0.19946446280991734,
+        "p95_ms": 0.2629,
+        "update_ms": 0.3794,
+        "insert_ms": 0.0785,
+        "reanswer_ms": 0.2967
+      },
+      "checker": [
+        "121/121 complete | 0 missing",
+        "agreement 121/121 | price 121/121 | approval 121/121 | followup 121/121 | next 121/121",
+        "Correct groups 605/605 | 20.00/20",
+        "PASS"
+      ],
+      "trials": [
+        {
+          "questions": 121,
+          "load_s": 0.0454272,
+          "total_s": 0.0717016,
+          "peak_mib": 23.40234375,
+          "mean_ms": 0.19946446280991734,
+          "p95_ms": 0.2613,
+          "database_bytes": null,
+          "update_ms": 0.3665,
+          "insert_ms": 0.0778,
+          "reanswer_ms": 0.2887
+        },
+        {
+          "questions": 121,
+          "load_s": 0.0137124,
+          "total_s": 0.0391023,
+          "peak_mib": 23.47265625,
+          "mean_ms": 0.1940214876033058,
+          "p95_ms": 0.2629,
+          "database_bytes": null,
+          "update_ms": 0.3507,
+          "insert_ms": 0.0785,
+          "reanswer_ms": 0.2722
+        },
+        {
+          "questions": 121,
+          "load_s": 0.0133044,
+          "total_s": 0.0389197,
+          "peak_mib": 23.5703125,
+          "mean_ms": 0.19543305785123966,
+          "p95_ms": 0.2592,
+          "database_bytes": null,
+          "update_ms": 0.4283,
+          "insert_ms": 0.0731,
+          "reanswer_ms": 0.3552
+        },
+        {
+          "questions": 121,
+          "load_s": 0.0153518,
+          "total_s": 0.0446073,
+          "peak_mib": 23.38671875,
+          "mean_ms": 0.22101404958677684,
+          "p95_ms": 0.3055,
+          "database_bytes": null,
+          "update_ms": 0.3972,
+          "insert_ms": 0.0845,
+          "reanswer_ms": 0.3127
+        },
+        {
+          "questions": 121,
+          "load_s": 0.0136611,
+          "total_s": 0.0857089,
+          "peak_mib": 23.609375,
+          "mean_ms": 0.222499173553719,
+          "p95_ms": 0.3876,
+          "database_bytes": null,
+          "update_ms": 0.3794,
+          "insert_ms": 0.0827,
+          "reanswer_ms": 0.2967
+        }
+      ]
+    },
+    "1000-sqlite": {
+      "median": {
+        "questions": 121,
+        "load_s": 0.1207625,
+        "total_s": 0.159707,
+        "peak_mib": 23.5390625,
+        "mean_ms": 0.2283710743801653,
+        "p95_ms": 0.3248,
+        "database_bytes": 745472,
+        "update_ms": 8.3065,
+        "insert_ms": 7.6747,
+        "reanswer_ms": 0.6318
+      },
+      "checker": [
+        "121/121 complete | 0 missing",
+        "agreement 121/121 | price 121/121 | approval 121/121 | followup 121/121 | next 121/121",
+        "Correct groups 605/605 | 20.00/20",
+        "PASS"
+      ],
+      "trials": [
+        {
+          "questions": 121,
+          "load_s": 0.0889196,
+          "total_s": 0.1188473,
+          "peak_mib": 23.49609375,
+          "mean_ms": 0.22773223140495868,
+          "p95_ms": 0.3248,
+          "database_bytes": 745472,
+          "update_ms": 8.9156,
+          "insert_ms": 8.2413,
+          "reanswer_ms": 0.6743
+        },
+        {
+          "questions": 121,
+          "load_s": 0.0780987,
+          "total_s": 0.3467628,
+          "peak_mib": 23.68359375,
+          "mean_ms": 2.1797462809917354,
+          "p95_ms": 0.536,
+          "database_bytes": 745472,
+          "update_ms": 84.4729,
+          "insert_ms": 83.6007,
+          "reanswer_ms": 0.8722
+        },
+        {
+          "questions": 121,
+          "load_s": 0.1207625,
+          "total_s": 0.1501543,
+          "peak_mib": 23.4375,
+          "mean_ms": 0.223799173553719,
+          "p95_ms": 0.3088,
+          "database_bytes": 745472,
+          "update_ms": 8.2464,
+          "insert_ms": 7.6192,
+          "reanswer_ms": 0.6272
+        },
+        {
+          "questions": 121,
+          "load_s": 0.1306059,
+          "total_s": 0.164505,
+          "peak_mib": 23.5390625,
+          "mean_ms": 0.25619338842975203,
+          "p95_ms": 0.4315,
+          "database_bytes": 745472,
+          "update_ms": 8.3065,
+          "insert_ms": 7.6747,
+          "reanswer_ms": 0.6318
+        },
+        {
+          "questions": 121,
+          "load_s": 0.129581,
+          "total_s": 0.159707,
+          "peak_mib": 23.5390625,
+          "mean_ms": 0.2283710743801653,
+          "p95_ms": 0.3069,
+          "database_bytes": 745472,
+          "update_ms": 7.8693,
+          "insert_ms": 7.3104,
+          "reanswer_ms": 0.5589
+        }
+      ]
+    },
+    "10000-baseline": {
+      "median": {
+        "questions": 1201,
+        "load_s": 0.1098112,
+        "total_s": 2.6478706,
+        "peak_mib": 48.4765625,
+        "mean_ms": 2.066239467110741,
+        "p95_ms": 3.6603,
+        "update_ms": 3.6601,
+        "insert_ms": 0.9895,
+        "reanswer_ms": 2.6706
+      },
+      "checker": [
+        "1201/1201 complete | 0 missing",
+        "agreement 1201/1201 | price 1201/1201 | approval 1201/1201 | followup 1201/1201 | next 1201/1201",
+        "Correct groups 6005/6005 | 20.00/20",
+        "PASS"
+      ],
+      "trials": [
+        {
+          "questions": 1201,
+          "load_s": 0.1266673,
+          "total_s": 2.8356817,
+          "peak_mib": 48.26171875,
+          "mean_ms": 2.2342221482098252,
+          "p95_ms": 4.198,
+          "database_bytes": null,
+          "update_ms": 4.3716,
+          "insert_ms": 1.0687,
+          "reanswer_ms": 3.3029
+        },
+        {
+          "questions": 1201,
+          "load_s": 0.1066274,
+          "total_s": 2.6733319,
+          "peak_mib": 48.4765625,
+          "mean_ms": 2.098748126561199,
+          "p95_ms": 3.7215,
+          "database_bytes": null,
+          "update_ms": 3.5927,
+          "insert_ms": 0.9585,
+          "reanswer_ms": 2.6342
+        },
+        {
+          "questions": 1201,
+          "load_s": 0.1120176,
+          "total_s": 2.6478706,
+          "peak_mib": 48.359375,
+          "mean_ms": 2.066239467110741,
+          "p95_ms": 3.6603,
+          "database_bytes": null,
+          "update_ms": 3.7793,
+          "insert_ms": 1.0582,
+          "reanswer_ms": 2.7211
+        },
+        {
+          "questions": 1201,
+          "load_s": 0.1053102,
+          "total_s": 2.5542898,
+          "peak_mib": 48.49609375,
+          "mean_ms": 1.9994177352206495,
+          "p95_ms": 3.5483,
+          "database_bytes": null,
+          "update_ms": 3.5845,
+          "insert_ms": 0.9704,
+          "reanswer_ms": 2.6141
+        },
+        {
+          "questions": 1201,
+          "load_s": 0.1098112,
+          "total_s": 2.5521249,
+          "peak_mib": 48.48828125,
+          "mean_ms": 1.986701165695254,
+          "p95_ms": 3.5593,
+          "database_bytes": null,
+          "update_ms": 3.6601,
+          "insert_ms": 0.9895,
+          "reanswer_ms": 2.6706
+        }
+      ]
+    },
+    "10000-sqlite": {
+      "median": {
+        "questions": 1201,
+        "load_s": 0.410716,
+        "total_s": 0.8965752,
+        "peak_mib": 26.42578125,
+        "mean_ms": 0.3585399666944213,
+        "p95_ms": 0.5394,
+        "database_bytes": 6082560,
+        "update_ms": 39.3116,
+        "insert_ms": 38.7572,
+        "reanswer_ms": 0.6913
+      },
+      "checker": [
+        "1201/1201 complete | 0 missing",
+        "agreement 1201/1201 | price 1201/1201 | approval 1201/1201 | followup 1201/1201 | next 1201/1201",
+        "Correct groups 6005/6005 | 20.00/20",
+        "PASS"
+      ],
+      "trials": [
+        {
+          "questions": 1201,
+          "load_s": 0.4081717,
+          "total_s": 0.8540081,
+          "peak_mib": 26.203125,
+          "mean_ms": 0.35507335553705244,
+          "p95_ms": 0.5394,
+          "database_bytes": 6082560,
+          "update_ms": 9.2515,
+          "insert_ms": 8.6394,
+          "reanswer_ms": 0.6121
+        },
+        {
+          "questions": 1201,
+          "load_s": 0.4733778,
+          "total_s": 0.9123369,
+          "peak_mib": 26.49609375,
+          "mean_ms": 0.34967327227310574,
+          "p95_ms": 0.512,
+          "database_bytes": 6082560,
+          "update_ms": 39.3116,
+          "insert_ms": 38.7572,
+          "reanswer_ms": 0.5544
+        },
+        {
+          "questions": 1201,
+          "load_s": 0.410716,
+          "total_s": 0.8965752,
+          "peak_mib": 26.42578125,
+          "mean_ms": 0.36475037468776017,
+          "p95_ms": 0.5517,
+          "database_bytes": 6082560,
+          "update_ms": 12.4018,
+          "insert_ms": 11.7105,
+          "reanswer_ms": 0.6913
+        },
+        {
+          "questions": 1201,
+          "load_s": 0.4081515,
+          "total_s": 0.8582996,
+          "peak_mib": 26.36328125,
+          "mean_ms": 0.3585399666944213,
+          "p95_ms": 0.5278,
+          "database_bytes": 6082560,
+          "update_ms": 41.1642,
+          "insert_ms": 40.4048,
+          "reanswer_ms": 0.7594
+        },
+        {
+          "questions": 1201,
+          "load_s": 0.4442704,
+          "total_s": 0.906285,
+          "peak_mib": 26.44921875,
+          "mean_ms": 0.36703971690258114,
+          "p95_ms": 0.5527,
+          "database_bytes": 6082560,
+          "update_ms": 46.5093,
+          "insert_ms": 45.7202,
+          "reanswer_ms": 0.7891
+        }
+      ]
+    }
+  }
+}

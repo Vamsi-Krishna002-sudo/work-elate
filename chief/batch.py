@@ -23,7 +23,7 @@ def prepare(folder, approach):
         raise ValueError("unknown approach")
     with tempfile.TemporaryDirectory() as directory:
         path = Path(directory) / "renewal.db"
-        build_database(folder, path)
+        build_database(folder, path, wal=True)
         with open_store(path) as db:
             questions = db.execute("SELECT id FROM questions ORDER BY rowid")
             yield path, partial(answer, db), (row["id"] for row in questions)

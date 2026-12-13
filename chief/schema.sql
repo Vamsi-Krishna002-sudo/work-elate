@@ -1,11 +1,12 @@
 PRAGMA foreign_keys = ON;
+-- Build all tables, indexes and imported data in one atomic transaction.
+BEGIN;
 
 CREATE TABLE staff (
     org TEXT, id TEXT, name TEXT NOT NULL, email TEXT NOT NULL,
     role TEXT NOT NULL, active INTEGER NOT NULL CHECK(active IN (0, 1)),
     PRIMARY KEY (org, id)
 ) STRICT;
-CREATE INDEX staff_email ON staff(org, email);
 
 CREATE TABLE documents (
     org TEXT, room TEXT, id TEXT, at INTEGER NOT NULL, effective INTEGER NOT NULL,
@@ -14,7 +15,7 @@ CREATE TABLE documents (
     revision INTEGER, lot TEXT, access_ends INTEGER,
     PRIMARY KEY (org, room, id)
 ) STRICT;
-CREATE INDEX document_history ON documents(org, room, parent, kind, at);
+CREATE INDEX document_history ON documents(org, room, at, id);
 
 CREATE TABLE tasks (
     org TEXT, id TEXT, room TEXT NOT NULL, at INTEGER NOT NULL, due INTEGER NOT NULL,
@@ -31,6 +32,8 @@ CREATE TABLE questions (
     PRIMARY KEY (org, id),
     FOREIGN KEY (org, task) REFERENCES tasks(org, id)
 ) STRICT;
+CREATE INDEX question_lookup ON questions(id);
+CREATE INDEX question_timeline ON questions(org, task, viewer, at, id);
 
 CREATE TABLE mail (
     org TEXT, room TEXT, id TEXT, at INTEGER NOT NULL, thread TEXT NOT NULL,
@@ -38,7 +41,7 @@ CREATE TABLE mail (
     body TEXT NOT NULL, delivery TEXT NOT NULL,
     PRIMARY KEY (org, room, id)
 ) STRICT;
-CREATE INDEX mail_history ON mail(org, room, at);
+CREATE INDEX mail_history ON mail(org, room, at, id);
 
 -- Keep unresolved file references. Only a scoped join can establish a match.
 CREATE TABLE mail_attachments (
@@ -46,42 +49,41 @@ CREATE TABLE mail_attachments (
     PRIMARY KEY (org, room, mail_id, position),
     FOREIGN KEY (org, room, mail_id) REFERENCES mail(org, room, id)
 ) STRICT;
-CREATE INDEX document_mail ON mail_attachments(org, room, document_id, mail_id);
 
 CREATE TABLE access (
     org TEXT, room TEXT, id TEXT, at INTEGER NOT NULL,
     viewer TEXT NOT NULL, state TEXT NOT NULL, PRIMARY KEY (org, room, id)
 ) STRICT;
-CREATE INDEX access_history ON access(org, room, viewer, at);
+CREATE INDEX access_history ON access(org, room, viewer, at DESC, (state='grant'));
 
 CREATE TABLE chat (
     org TEXT, room TEXT, id TEXT, at INTEGER NOT NULL, writer TEXT NOT NULL,
     link TEXT NOT NULL, text TEXT NOT NULL, PRIMARY KEY (org, room, id)
 ) STRICT;
-CREATE INDEX chat_history ON chat(org, room, link, writer, at);
+CREATE INDEX chat_history ON chat(org, room, link, at, id);
 
 CREATE TABLE policy (
     org TEXT, room TEXT, id TEXT, at INTEGER NOT NULL, vp TEXT NOT NULL,
     finance TEXT NOT NULL, max_bps INTEGER NOT NULL, year_one_limit INTEGER NOT NULL,
     note TEXT NOT NULL, PRIMARY KEY (org, room, id)
 ) STRICT;
-CREATE INDEX policy_history ON policy(org, room, at);
+CREATE INDEX policy_history ON policy(org, room, at, id);
 
 CREATE TABLE signoffs (
     org TEXT, room TEXT, id TEXT, at INTEGER NOT NULL, quote TEXT NOT NULL,
     "by" TEXT NOT NULL, decision TEXT NOT NULL, PRIMARY KEY (org, room, id)
 ) STRICT;
-CREATE INDEX vote_history ON signoffs(org, room, quote, "by", at);
+CREATE INDEX vote_history ON signoffs(org, room, at, id);
 
 CREATE TABLE handoffs (
     org TEXT, room TEXT, id TEXT, at INTEGER NOT NULL, task TEXT NOT NULL,
     "to" TEXT NOT NULL, status TEXT NOT NULL, PRIMARY KEY (org, room, id)
 ) STRICT;
-CREATE INDEX handoff_history ON handoffs(org, room, task, at);
+CREATE INDEX handoff_history ON handoffs(org, room, task, at, id);
 
 CREATE TABLE reminders (
     org TEXT, room TEXT, id TEXT, at INTEGER NOT NULL, task TEXT NOT NULL,
     owner TEXT NOT NULL, due INTEGER NOT NULL, status TEXT NOT NULL,
     PRIMARY KEY (org, room, id)
 ) STRICT;
-CREATE INDEX reminder_history ON reminders(org, room, task, at);
+CREATE INDEX reminder_history ON reminders(org, room, task, at, id);

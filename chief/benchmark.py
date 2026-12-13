@@ -62,6 +62,7 @@ def measure_update(store, approach, question, mail):
         with closing(sqlite3.connect(store)) as db:
             db.row_factory = sqlite3.Row
             db.execute("PRAGMA foreign_keys = ON")
+            db.execute("PRAGMA synchronous=FULL")
             insert = record_writer(db, "mail")
             before = answer(db, question)
             start = perf_counter_ns()
@@ -155,7 +156,7 @@ def benchmark(repeats, directory):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--repeats", type=int, default=3)
-    parser.add_argument("--directory", type=Path, default=Path("benchmarks"))
+    parser.add_argument("--directory", type=Path, default=Path("benchmarks/cp8c"))
     parser.add_argument("--worker", nargs=2, help=argparse.SUPPRESS)
     args = parser.parse_args()
     if args.worker:

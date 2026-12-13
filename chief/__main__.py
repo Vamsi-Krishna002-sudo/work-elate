@@ -19,6 +19,12 @@ def main():
     ingest = commands.add_parser("ingest", help="Build an indexed SQLite snapshot")
     ingest.add_argument("folder", type=Path)
     ingest.add_argument("--db", type=Path, help="Output SQLite path")
+    chat = commands.add_parser("chat", help="Ask about a renewal and move through its timeline")
+    chat.add_argument("--db", type=Path, required=True)
+    chat.add_argument("--question", required=True)
+    chat.add_argument("--provider", choices=("offline", "gemini"), default="offline",
+                      help="Gemini sends your typed prompt and last topic to Google")
+    chat.add_argument("--ask", help="Answer one question and exit")
     for command, description in [
         ("snapshot", "Count eligible records for a stored question"),
         ("answer", "Evaluate a stored question"),
@@ -39,6 +45,11 @@ def main():
                           help="JSONL updates at the starting clock, or - for stdin")
     args = parser.parse_args()
     try:
+        if args.command == "chat":
+            from .agent import chat
+            with open_store(args.db) as db:
+                chat(db, args.question, args.provider, args.ask)
+            return
         if args.command == "replay":
             for result in replay(args.folder, args.question, args.repeat, args.events):
                 print(json.dumps(result), flush=True)

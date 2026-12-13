@@ -3,6 +3,7 @@
 import re
 
 from .decision import REMINDER_LEAD
+from .agreement import read_charges
 from .snapshot import Snapshot, ist_minute
 
 
@@ -14,7 +15,7 @@ def supplier_draft(desk: str, lot: str, capacity: str) -> str:
     )
 
 
-def explain(view: Snapshot, result: dict) -> str:
+def sections(view: Snapshot, result: dict) -> dict[str, str]:
     agreement, price = result["agreement"], result["price"]
     approval, followup, plan = result["approval"], result["followup"], result["next"]
     contract = next(doc for doc in view.documents if doc["id"] == agreement["source"])
@@ -31,9 +32,11 @@ def explain(view: Snapshot, result: dict) -> str:
         "review_price": f"Review the cleared price. Capacity still needs a hold before {cutoff}.",
         "request_hold": f"Request a temporary hold for {capacity} before {cutoff}.",
     }
+    parts = {
+        "heading": f"{agreement['lot']} | {ist_minute(view.question['at'])} | {result['q']}",
+        "action": recommendations[action],
+    }
     lines = [
-        f"{agreement['lot']} | {ist_minute(view.question['at'])} | {result['q']}",
-        recommendations[action],
         f"Owner: {owner} [{followup['handoff'] or view.task['id']}]. "
         f"Promise {followup['state']}, due {followup['due']} [{view.task['id']}].",
     ]
@@ -50,21 +53,26 @@ def explain(view: Snapshot, result: dict) -> str:
             lines.append(f"Rejected [{mail['id']}]. The request {reason} and never reached the desk.")
             break
 
+    parts["reservation"] = "\n".join(lines)
     sources = ", ".join([agreement["source"], *agreement["riders"]])
+    quote = next(doc for doc in view.documents if doc["id"] == price["quote"])
+    fees = read_charges(quote["text"], {"Fleet", "Dispatch"})
     mobilisation = price["year_one"] - price["annual"]
-    lines.extend([
-        "",
+    parts["price"] = "\n".join([
         f"Annual cost in INR [{sources}]. Original {agreement['original']:,}, "
         f"current {agreement['current']:,}.",
-        f"Fleet and dispatch {price['annual']:,}. Change {price['increase']:+,} "
+        f"Revision {quote['revision']}: fleet {fees['Fleet']:,} plus mandatory dispatch "
+        f"{fees['Dispatch']:,} totals {price['annual']:,}. Change {price['increase']:+,} "
         f"({price['bps'] / 100:+.2f}%). One-time mobilisation {mobilisation:,}. "
         f"Year one {price['year_one']:,} [{price['quote']}, {price['letter']}].",
     ])
     votes = {vote["id"]: vote["decision"] for vote in view.signoffs}
     required = "VP exception" if approval["over_limit"] else "VP approval or exception"
     status = "Price cleared" if approval["cleared"] else "Price approval pending"
-    lines.append(f"{status}. Policy [{approval['policy']}] requires "
-                 f"Finance clearance and {required}.")
+    policy = next(row for row in view.policies if row["id"] == approval["policy"])
+    lines = [f"{status}. Policy [{approval['policy']}] requires Finance clearance and {required}.",
+             f"Limits: {policy['max_bps']/100:g}% increase and INR {policy['year_one_limit']:,} "
+             f"in year one. {'Over limit' if approval['over_limit'] else 'Within limits'}."]
     for role, key in (("Finance", "finance"), ("VP", "vp")):
         vote = approval[key]
         lines.append(f"{role}: {votes[vote]} [{vote}]" if vote else f"{role}: no vote on this quote")
@@ -72,12 +80,19 @@ def explain(view: Snapshot, result: dict) -> str:
         contact = "VP paused supplier contact" if approval["paused"] else "No active VP contact pause"
         lines.append(f"{contact} [{approval['instruction']}].")
 
-    lines.append(f"\nReminder proposal: {plan['reminder']} (ledger {plan['ledger'] or 'empty'}).")
+    parts["approval"] = "\n".join(lines)
+    lines = [f"Reminder proposal: {plan['reminder']} (ledger {plan['ledger'] or 'empty'})."]
     if plan["ring"]:
         due_now = view.question["at"] >= view.task["due"] - REMINDER_LEAD
         timing = "Show now" if due_now else "Scheduled"
         lines.append(f"{timing} for {owner} (reminder time {plan['ring']}). {recommendations[action]}")
+    parts["reminder"] = "\n".join(lines)
     if action == "request_hold":
-        lines.extend(["", "Supplier draft for review only",
-                      supplier_draft(agreement["desk"], agreement["lot"], capacity)])
-    return "\n".join(lines)
+        parts["draft"] = "Supplier draft for review only\n" + supplier_draft(
+            agreement["desk"], agreement["lot"], capacity
+        )
+    return parts
+
+
+def explain(view: Snapshot, result: dict) -> str:
+    return "\n\n".join(sections(view, result).values())

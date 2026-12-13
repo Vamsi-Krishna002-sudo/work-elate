@@ -125,7 +125,7 @@ Run from the project directory with the virtual environment active.
 python -m chief.benchmark --repeats 5
 ```
 
-The benchmark writes four prediction files to `benchmarks/`, checks them with the supplied checker and saves trial measurements and output hashes in [results.json](benchmarks/results.json). The prediction copies are regenerated locally. The submission outputs remain at the project root.
+The original trials and output hashes are preserved in [CP 8B results](benchmarks/results.json). Current runs write to `benchmarks/cp8c/` and use the supplied checker. The submission outputs remain at the project root.
 
 To run either retrieval approach against a new folder, pass `--approach baseline` or `--approach sqlite` to `python -m chief run`. SQLite is the default.
 
@@ -140,8 +140,34 @@ Each column is the median of five trials. Query times cover retrieval and evalua
 
 For the rollout, the median write cost was 14.521 ms for SQLite and 0.953 ms for lists. Median re-answer time was 0.997 ms for SQLite and 2.620 ms for lists. SQLite's total update cost ranged from 12.261 to 51.657 ms. The Python list has no durable commit. These measurements cover the batch stores, while CP 8A replay uses private in-memory SQLite.
 
+## CP 8C optimisation
+
+The schema and data now load in one transaction. Question lookups use a dedicated ID index. History indexes match the time and ID sort order. The query plans for both opening cases show indexed lookups throughout, with a temporary sort remaining on attachments. Temporary batch databases use write-ahead logging with full synchronisation. The persistent CLI database can be reused between chat sessions.
+
+Five trials per combination produced these medians. [Raw trials and checker results](benchmarks/cp8c/results.json)
+
+| People | Approach | Load (s) | Total (s) | Peak MiB | Mean query (ms) | P95 query (ms) | Insert + re-answer (ms) |
+| ---: | --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| 1,000 | List scan | 0.014 | 0.045 | 23.47 | 0.199 | 0.263 | 0.379 |
+| 1,000 | SQLite | 0.121 | 0.160 | 23.54 | 0.228 | 0.325 | 8.307 |
+| 10,000 | List scan | 0.110 | 2.648 | 48.48 | 2.066 | 3.660 | 3.660 |
+| 10,000 | SQLite | 0.411 | 0.897 | 26.43 | 0.359 | 0.539 | 39.312 |
+
+Rollout runtime fell 32% from CP 8B. The 5 ms update goal remains open. SQLite rollout write time rose to 38.757 ms and re-answer time fell to 0.691 ms. Both approaches scored 40/40. All 1,322 replay decisions matched with zero additional reminder changes across 5,964 duplicate records.
+
+## CP 9 conversational CLI
+
+```bat
+python -m chief ingest data/1000/renewal
+python -m chief chat --db storage/1000-renewal.db --question x29e267e6f08b
+```
+
+Ask about the price or reservation. Use `/summary`, `/reservation`, `/price`, `/approval`, `/action`, `/reminder`, `/draft`, `/next`, `/changes`, and `/quit`. For one answer, append `--ask "Who owns this?"`.
+
+The default offline router recognises common renewal topics. To enable optional Gemini routing, append `--provider gemini` and use the hidden prompt or set GEMINI_API_KEY in the process environment. GEMINI_MODEL overrides the default gemini-3.1-flash-lite. Each natural language turn sends the user's typed text, previous topic and fixed tool descriptions to Google. Commands stay local. The provider can select only a named topic. The viewer, clock, evidence, calculations and supplier draft are controlled locally. API errors fall back to offline routing.
+
+All 41 automated tests passed, including offline follow-ups, provider response validation, privacy and access denial. One live Gemini routing check selected pricing for a generic annual increase question. Broader live provider accuracy, latency and cost were unmeasured.
+
 ## Upcoming
 
-- CP 8C. Investigate question lookup scans, database creation costs and write latency, then repeat the same measurements.
-- CP 9. Conversational CLI and agent evaluations.
-- CP 10. Optional frontend and submission.
+- CP 10. Optional frontend and final submission review.

@@ -32,6 +32,8 @@ def record_writer(db, table):
     insert = f"INSERT INTO {table} VALUES ({placeholders}) ON CONFLICT DO NOTHING"
     match = " AND ".join(f"{key} = ?" for key in keys)
 
+    timed = TIME_FIELDS.intersection(columns)
+
     def insert_record(row):
         if not isinstance(row, dict):
             raise ValueError("expected a JSON object")
@@ -43,8 +45,8 @@ def record_writer(db, table):
             raise ValueError("expected a list of attachment IDs")
         if any(not isinstance(row.get(k), str) or not row[k] for k in keys):
             raise ValueError(f"missing or invalid key in {keys}")
-        for field in TIME_FIELDS.intersection(row):
-            if row[field] is not None:
+        for field in timed:
+            if row.get(field) is not None:
                 row[field] = utc_micros(row[field])
         values = tuple(row.get(col) for col in columns)
         if db.execute(insert, values).rowcount == 0:
@@ -98,10 +100,12 @@ def load_table(db, folder, table):
             raise ValueError(f"{table}.jsonl:{number} {error}") from error
 
 
-def build_database(folder: Path, target: Path) -> dict[str, int]:
+def build_database(folder: Path, target: Path, *, wal=False) -> dict[str, int]:
     """Publish only complete imports. Rebuild only a Chief DB from the same source."""
     folder = folder.resolve(strict=True)
     if target.exists():
+        if wal:
+            raise ValueError("a WAL batch database requires a fresh destination")
         with closing(sqlite3.connect(target.resolve().as_uri() + "?mode=ro", uri=True)) as old:
             if old.execute("PRAGMA application_id").fetchone()[0] != APP_ID:
                 raise ValueError("destination is not a Chief database")
@@ -111,6 +115,9 @@ def build_database(folder: Path, target: Path) -> dict[str, int]:
     with tempfile.TemporaryDirectory(dir=target.parent) as temp:
         staged = Path(temp) / "snapshot.db"
         with closing(sqlite3.connect(staged)) as db:
+            if wal:
+                db.execute("PRAGMA journal_mode=WAL")
+                db.execute("PRAGMA synchronous=FULL")
             db.executescript(Path(__file__).with_name("schema.sql").read_text(encoding="utf8"))
             db.execute(f"PRAGMA application_id = {APP_ID}")
             db.execute("CREATE TABLE source (folder TEXT NOT NULL)")
